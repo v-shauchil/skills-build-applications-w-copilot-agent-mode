@@ -17,8 +17,8 @@ export async function createActivity(_input: unknown) {
   const input = _input as Record<string, unknown>;
   const { userId, teamId, type, minutes } = input ?? {};
   if (!isObjectId(userId) || !isObjectId(teamId) || typeof type !== 'string' || !type.trim() ||
-      typeof minutes !== 'number' || !Number.isFinite(minutes) || minutes <= 0) {
-    throw httpError(400, 'A valid userId, teamId, type, and positive minutes are required');
+      typeof minutes !== 'number' || !Number.isFinite(minutes) || minutes < 1) {
+    throw httpError(400, 'A valid userId, teamId, type, and at least one minute are required');
   }
   const [user, team] = await Promise.all([
     User.findById(userId),
@@ -46,7 +46,11 @@ export async function createTeam(_input: unknown) {
   const name = typeof input?.name === 'string' ? input.name.trim() : '';
   const mascot = typeof input?.mascot === 'string' ? input.mascot.trim() : '';
   if (!name) throw httpError(400, 'Team name is required');
+  if (!mascot) throw httpError(400, 'Team mascot is required');
 
+  if (input?.members !== undefined && !Array.isArray(input.members)) {
+    throw httpError(400, 'Team members must be an array of user IDs');
+  }
   const memberIds = Array.isArray(input?.members) ? input.members : [];
   if (memberIds.some((member) => !isObjectId(member))) {
     throw httpError(400, 'Team members must be valid user IDs');
